@@ -13,7 +13,7 @@ psql -d fincore -f database/schema.sql
 npm run dev
 ```
 
-Configure `.env` before starting the server.
+Rename `.env.example` to `.env`, configure `.env` before starting the server.
 
 Server: `http://localhost:3000`
 
