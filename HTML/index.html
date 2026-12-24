@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinCore P2P Payment Gateway — Threedom | Security Analysis (TTTN 3133)</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --navy: #0f2942;
+      --navy-mid: #1a3f66;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --border: #d7e0ea;
+      --border-strong: #94a3b8;
+      --text: #111827;
+      --muted: #4b5563;
+      --vuln: #b91c1c;
+      --vuln-bg: #fef2f2;
+      --vuln-bdr: #fecaca;
+      --sec: #047857;
+      --sec-bg: #ecfdf5;
+      --sec-bdr: #a7f3d0;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-bdr: #fde68a;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(15, 41, 66, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.58;
+      font-size: 14.5px;
+    }
+
+    /* Sticky Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 41, 66, 0.96);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 10px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    .brand-badge {
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: #dbeafe;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+/* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 22px 60px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f2942 0%, #1a3f66 65%, #1e40af 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 34px 32px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: #bfdbfe;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      line-height: 1.24;
+      font-weight: 800;
+    }
+    .hero-sub {
+      margin: 0 0 20px;
+      color: #e2e8f0;
+      max-width: 820px;
+      font-size: 15px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .meta-item { font-size: 12.5px; }
+    .meta-label {
+      color: #93c5fd;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      letter-spacing: 0.7px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+/* Sections */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 66px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--navy);
+      font-weight: 800;
+    }
+h3 {
+      font-size: 15.5px;
+      color: var(--navy);
+      margin: 18px 0 8px;
+    }
+
+    /* SVG Container */
+    .diagram-wrap {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      overflow-x: auto;
+      margin: 12px 0 16px;
+    }
+    .diagram-caption {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.3px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #eef3f9;
+      color: var(--navy);
+      font-weight: 700;
+    }
+    tbody tr:nth-child(even) { background: #fafcff; }
+
+    /* Pills / Badges */
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .b-vuln { background: var(--vuln-bg); color: var(--vuln); border: 1px solid var(--vuln-bdr); }
+    .b-sec { background: var(--sec-bg); color: var(--sec); border: 1px solid var(--sec-bdr); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-bdr); }
+    .b-info { background: var(--blue-soft); color: var(--blue); border: 1px solid #bfdbfe; }
+    .b-navy { background: #e8eef6; color: var(--navy); border: 1px solid #cbd5e1; }
+
+    /* Inline code */
+    code {
+      font-family: var(--mono);
+      font-size: 0.89em;
+      background: #eef2f7;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* Note / Callout */
+    .callout {
+      border-left: 4px solid var(--blue);
+      background: var(--blue-soft);
+      padding: 11px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      margin: 12px 0;
+      color: #1e3a5f;
+    }
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: var(--warn-bg);
+      color: #78350f;
+    }
+
+    /* Filter Pills for Flaws */
+    .filter-bar {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .filter-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--navy);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .filter-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    /* Flaw Card */
+    .flaw-card {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      background: #fff;
+    }
+    .flaw-card.hidden { display: none; }
+    .flaw-head {
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      padding: 13px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .flaw-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0;
+    }
+    .flaw-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .flaw-body { padding: 16px 18px 18px; }
+    .qa-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: var(--navy);
+      margin: 14px 0 6px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 3px;
+      width: 100%;
+    }
+    .qa-label:first-child { margin-top: 0; }
+
+    /* Code blocks */
+    .code-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      margin: 10px 0;
+    }
+    .code-box {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      background: var(--code-bg);
+      display: flex;
+      flex-direction: column;
+    }
+    .code-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: var(--mono);
+    }
+    .code-hdr.hdr-vuln { border-left: 3px solid #ef4444; }
+    .code-hdr.hdr-sec { border-left: 3px solid #10b981; }
+    .code-hdr.hdr-poc { border-left: 3px solid #f59e0b; }
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      font-size: 11px;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    pre {
+      margin: 0;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--code-fg);
+      white-space: pre;
+    }
+
+    /* Compact Flow Box (Flaw diagrams) */
+    .flow-svg-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 8px 0 12px;
+      overflow-x: auto;
+    }
+
+    ul.tight, ol.tight {
+      margin: 4px 0 8px;
+      padding-left: 20px;
+    }
+    ul.tight li, ol.tight li { margin-bottom: 4px; }
+
+    /* Race Condition Bar Chart */
+    .bar-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 12px 0;
+    }
+    .bar-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .bar-stat {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 12px;
+    }
+    .bar-stat .val { font-size: 19px; font-weight: 800; font-family: var(--mono); }
+    .bar-stat .lbl { font-size: 11.5px; color: var(--muted); }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 125px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+    .bar-track {
+      height: 20px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-fill.vuln { background: #dc2626; width: 100%; }
+    .bar-fill.sec { background: #059669; width: 20%; }
+
+    @media (max-width: 780px) {
+      .bar-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 18px 10px 30px;
+    }
+
+    /* Demo Video Showcase in Flaw Cards */
+    .video-stage {
+      background: #0b1220;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      position: relative;
+      aspect-ratio: 16 / 9;
+      margin-bottom: 10px;
+    }
+    .video-stage video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #0b1220;
+    }
+    .video-missing {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: #e2e8f0;
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+      gap: 8px;
+    }
+    .video-stage.is-missing video { display: none; }
+    .video-stage.is-missing .video-missing { display: flex; }
+    .video-missing .vm-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid rgba(147, 197, 253, 0.45);
+      display: grid;
+      place-items: center;
+      color: #93c5fd;
+      font-size: 18px;
+      padding-left: 3px;
+    }
+    .video-missing .vm-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .video-missing .vm-path {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: #93c5fd;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .video-missing .vm-hint {
+      font-size: 12px;
+      color: #94a3b8;
+      max-width: 430px;
+    }
+    .video-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.6px;
+      color: var(--muted);
+      padding: 8px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .video-meta-bar strong { color: var(--navy); }
+    details.analysis-toggle {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      margin-top: 8px;
+    }
+    details.analysis-toggle summary {
+      cursor: pointer;
+      padding: 9px 14px;
+      font-size: 12.8px;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    details.analysis-toggle summary::-webkit-details-marker { display: none; }
+    details.analysis-toggle summary::after {
+      content: '+ Expand';
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--blue);
+    }
+    details.analysis-toggle[open] summary {
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px 8px 0 0;
+    }
+    details.analysis-toggle[open] summary::after {
+      content: '− Collapse';
+    }
+    .analysis-content {
+      padding: 14px 16px 16px;
+    }
+
+    /* Print optimization */
+    @media print {
+      body { background: #fff; font-size: 11.5px; }
+      .topbar, .filter-bar, .copy-btn { display: none !important; }
+      .container { max-width: 100%; padding: 0; }
+      .section, .flaw-card, .hero { box-shadow: none; break-inside: avoid-page; }
+      .flaw-card.hidden { display: block !important; }
+      .hero { background: #0f2942 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .code-box, pre { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Sticky Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">TTTN 3133</span>
+        <span>Threedom</span>
+      </div>
+      <nav class="nav-links" aria-label="Section Navigation">
+        <a href="#overview">System &amp; DFD</a>
+        <a href="#stride">STRIDE &amp; Taxonomy</a>
+        <a href="#flaws">Flaws 1–6</a>
+        <a href="#team">Team</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Hero -->
+    <section class="hero">
+      <h1>FinCore Enterprise P2P Payment Gateway &amp; Banking API</h1>
+      <p class="hero-sub">
+        Case Study 2: Threat Modeling, Vulnerability Exploitation Analysis,
+        and Remediation Code Comparison.
+      </p>
+    </section>
+
+    <!-- Section 1: System Context & Graphical DFD -->
+    <section id="overview" class="section">
+      <div class="section-head">
+        <h2>1. System Context &amp; Logical Data Flow Diagram (DFD)</h2>
+      </div>
+      <p>
+        FinCore processes peer-to-peer (P2P) wallet transfers, credential/PIN management, and banking ledger reconciliation
+        via a Node.js/Express API gateway backed by PostgreSQL (<code>users</code>, <code>wallets</code>, and
+        <code>transactions</code> tables). Below is the logical Data Flow Diagram highlighting all three trust boundaries
+        and where each of the six vulnerabilities arises.
+      </p>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 980 315" width="100%" height="auto" role="img" aria-label="FinCore Logical Data Flow Diagram with Trust Boundaries TB1, TB2, and TB3">
+          <defs>
+            <marker id="arrBlue" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#1d4ed8" />
+            </marker>
+            <marker id="arrRed" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#b91c1c" />
+            </marker>
+            <marker id="arrDark" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#334155" />
+            </marker>
+          </defs>
+
+          <!-- Background zone labels -->
+          <rect x="12" y="14" width="212" height="286" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,4" />
+          <text x="118" y="34" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#92400e">UNTRUSTED CLIENT ZONE</text>
+
+          <rect x="260" y="14" width="420" height="286" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="6,4" />
+          <text x="470" y="34" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#1e40af">API GATEWAY APPLICATION ZONE</text>
+
+          <rect x="716" y="14" width="252" height="286" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" stroke-dasharray="6,4" />
+          <text x="842" y="34" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#065f46">DATA &amp; AUDIT ZONE</text>
+
+          <!-- TB1 Vertical Line -->
+          <line x1="242" y1="12" x2="242" y2="302" stroke="#b91c1c" stroke-width="2.5" stroke-dasharray="5,5" />
+          <rect x="216" y="274" width="52" height="20" rx="10" fill="#b91c1c" />
+          <text x="242" y="288" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#fff">TB1</text>
+
+          <!-- TB2 Vertical Line -->
+          <line x1="698" y1="12" x2="698" y2="302" stroke="#047857" stroke-width="2.5" stroke-dasharray="5,5" />
+          <rect x="672" y="274" width="52" height="20" rx="10" fill="#047857" />
+          <text x="698" y="288" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#fff">TB2</text>
+
+          <!-- Customer / Browser Box -->
+          <rect x="30" y="64" width="176" height="82" rx="8" fill="#ffffff" stroke="#0f2942" stroke-width="2" />
+          <text x="118" y="92" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#0f2942">Customer / Browser</text>
+          <text x="118" y="112" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#475569">HTTPS + Bearer JWT</text>
+          <text x="118" y="128" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#475569">Session Cookie / API Client</text>
+
+          <!-- External Attacker / Malicious Origin -->
+          <rect x="30" y="176" width="176" height="78" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.8" />
+          <text x="118" y="203" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#991b1b">Attacker / Evil Origin</text>
+          <text x="118" y="222" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#7f1d1d">Forged CSRF · SQLi · alg:none</text>
+          <text x="118" y="238" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#7f1d1d">Tampered sender_acc · Flood</text>
+
+          <!-- Node.js API Gateway -->
+          <rect x="284" y="62" width="194" height="190" rx="8" fill="#ffffff" stroke="#0f2942" stroke-width="2" />
+          <rect x="284" y="62" width="194" height="32" rx="6" fill="#0f2942" />
+          <text x="381" y="82" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#fff">Node.js API Gateway</text>
+          <text x="381" y="114" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#1e293b">src/server.js</text>
+          <text x="381" y="138" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">• Helmet &amp; Rate Limiter</text>
+          <text x="381" y="158" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">• Strict CORS Allowlist</text>
+          <text x="381" y="178" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">• JSON Body (limit 20kb)</text>
+          <text x="381" y="198" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">• Auth / Transfer / Ledger</text>
+          <text x="381" y="218" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">• Security Settings Routes</text>
+          <rect x="304" y="228" width="154" height="16" rx="4" fill="#fef2f2" stroke="#fecaca" />
+          <text x="381" y="240" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#b91c1c">Flaws 1–6 Isolated in /vulnerable</text>
+
+          <!-- TB3 inner boundary box -->
+          <rect x="502" y="62" width="158" height="190" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="4,3" />
+          <rect x="524" y="51" width="114" height="19" rx="9" fill="#1d4ed8" />
+          <text x="581" y="64" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#fff">TB3: Security Controls</text>
+          <text x="581" y="92" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#0f2942">Auth &amp; Mediation</text>
+          <text x="581" y="114" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#047857">✓ JWT HS256 Pinning</text>
+          <text x="581" y="133" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#047857">✓ req.user.id Ownership</text>
+          <text x="581" y="152" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#047857">✓ X-CSRF-Token Check</text>
+          <text x="581" y="171" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#047857">✓ bcrypt (12) + CSPRNG</text>
+          <text x="581" y="190" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#047857">✓ Parameterized SQL ($1)</text>
+          <text x="581" y="209" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#047857">✓ FOR UPDATE Row Locks</text>
+          <text x="581" y="232" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#475569">Flaws 1, 2, 3, 4, 5, 6</text>
+
+          <!-- PostgreSQL Box -->
+          <rect x="742" y="68" width="204" height="100" rx="8" fill="#ffffff" stroke="#047857" stroke-width="2" />
+          <ellipse cx="844" cy="84" rx="48" ry="10" fill="#d1fae5" stroke="#047857" stroke-width="1.5" />
+          <text x="844" y="112" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#065f46">PostgreSQL Database</text>
+          <text x="844" y="131" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#334155">users · wallets · transactions</text>
+          <text x="844" y="150" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#047857">CHECK (balance &gt;= 0)</text>
+
+          <!-- Audit Logs Box -->
+          <rect x="742" y="190" width="204" height="64" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="1.6" />
+          <text x="844" y="216" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#0f2942">Audit / Security Logs</text>
+          <text x="844" y="236" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#475569">Errors (generic 500) &amp; tx events</text>
+
+          <!-- Arrows -->
+          <line x1="206" y1="105" x2="281" y2="105" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrBlue)" />
+          <text x="242" y="96" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#1d4ed8">HTTPS</text>
+
+          <line x1="206" y1="215" x2="281" y2="195" stroke="#b91c1c" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrRed)" />
+          <text x="242" y="220" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="700" fill="#b91c1c">Exploit</text>
+
+          <line x1="478" y1="156" x2="499" y2="156" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrBlue)" />
+          <line x1="660" y1="120" x2="739" y2="120" stroke="#047857" stroke-width="2" marker-end="url(#arrDark)" />
+          <text x="699" y="111" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#065f46">SQL TX</text>
+
+          <line x1="660" y1="214" x2="739" y2="218" stroke="#334155" stroke-width="1.6" stroke-dasharray="3,2" marker-end="url(#arrDark)" />
+        </svg>
+        <div class="diagram-caption">Figure 1 — FinCore P2P Payment Gateway Logical Data Flow Diagram with Trust Boundaries TB1, TB2, and TB3.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 110px;">Boundary</th>
+              <th style="width: 240px;">Interface</th>
+              <th>Security Assumption &amp; Required Enforcement</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge b-vuln">TB1</span></td>
+              <td>Client / Browser &harr; API Gateway</td>
+              <td>All client-supplied inputs (JSON fields, query strings, headers, cookies, JWTs) are untrusted. Gateway must validate schema, types, origins, and signatures.</td>
+            </tr>
+            <tr>
+              <td><span class="badge b-sec">TB2</span></td>
+              <td>API Gateway &harr; PostgreSQL DB</td>
+              <td>Database queries must use parameterized placeholders (<code>$1, $2</code>), row-level ownership filters, atomic transactions, and <code>SELECT ... FOR UPDATE</code> locks.</td>
+            </tr>
+            <tr>
+              <td><span class="badge b-info">TB3</span></td>
+              <td>Authenticated Session &harr; State Change</td>
+              <td>An ambient session cookie alone does not prove user intent. Sensitive operations require CSRF tokens, strict cookie flags, and server-side ownership checks.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: STRIDE & Taxonomy -->
+    <section id="stride" class="section">
+      <div class="section-head">
+        <h2>2. STRIDE Threat Analysis &amp; Vulnerability Taxonomy</h2>
+      </div>
+
+      <h3>2.1 STRIDE Threat Matrix</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 185px;">STRIDE Category</th>
+              <th>Threat Scenario in FinCore</th>
+              <th style="width: 340px;">Mapped Flaws &amp; Primary Control</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Spoofing</strong></td>
+              <td>Attacker impersonates a legitimate user via cracked MD5 hashes, predictable PINs, or unsigned JWTs.</td>
+              <td>Flaw 3 (<code>bcrypt</code> cost 12, <code>crypto.randomInt</code>); Flaw 5 (<code>jwt.verify</code> pinning <code>HS256</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Tampering</strong></td>
+              <td>Caller alters <code>sender_acc</code>, injects SQL syntax into ledger search, or exploits concurrent balance updates.</td>
+              <td>Flaw 1 (derive sender from JWT); Flaw 4 (parameterized SQL); Flaw 6 (<code>SELECT ... FOR UPDATE</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Repudiation</strong></td>
+              <td>User disputes initiating a transfer if actor identity, timestamp, and transaction records are incomplete.</td>
+              <td>Tamper-resistant audit logging and transactional <code>transactions</code> ledger entries.</td>
+            </tr>
+            <tr>
+              <td><strong>Information Disclosure</strong></td>
+              <td>Unauthorized callers or untrusted origins read another user's credentials, wallet balance, or ledger history.</td>
+              <td>Flaw 1 &amp; 4 (AuthZ + parameterized SQL); Flaw 3 (no unsalted MD5); Flaw 5 (CORS origin allowlist).</td>
+            </tr>
+            <tr>
+              <td><strong>Denial of Service</strong></td>
+              <td>Abusive request bursts or unbounded ledger queries degrade API gateway or database availability.</td>
+              <td><code>express-rate-limit</code> (200 / 15 min), <code>20kb</code> JSON limit, SQL <code>LIMIT 100</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Elevation of Privilege</strong></td>
+              <td>Authenticated user acts on another account or bypasses session/token checks to take over victim accounts.</td>
+              <td>Flaw 1 (ownership checks); Flaw 2 (CSRF token validation); Flaw 5 (reject <code>alg: none</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.2 Course Topics, OWASP Top 10:2021 &amp; Seven Pernicious Kingdoms Mapping</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Flaw</th>
+              <th>Guide Example Path vs. Implemented Path</th>
+              <th>Course Topic</th>
+              <th>Seven Pernicious Kingdoms</th>
+              <th>OWASP Top 10:2021</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Flaw 1</strong><br />IDOR</td>
+              <td>Guide: <code>/api/v2/transfer</code><br />Impl: <code>/api/vulnerable/transfer</code> &rarr; <code>/api/transfer</code></td>
+              <td>C3 (Access Control)</td>
+              <td>Encapsulation &amp; Input Validation</td>
+              <td>A01:2021 Broken Access Control</td>
+            </tr>
+            <tr>
+              <td><strong>Flaw 2</strong><br />CSRF</td>
+              <td>Guide: <code>/account/security/update-password</code><br />Impl: same &rarr; <code>.../update-password-secure</code></td>
+              <td>C6 (CSRF &amp; Session)</td>
+              <td>Security Features</td>
+              <td>A01:2021 Broken Access Control (CSRF)</td>
+            </tr>
+            <tr>
+              <td><strong>Flaw 3</strong><br />MD5 &amp; PRNG</td>
+              <td>Guide: <code>AuthService.java</code> &amp; <code>PINGenerator.java</code>*<br />Impl: <code>/api/vulnerable/auth/register</code>, <code>.../pin/generate</code></td>
+              <td>C9 (Cryptography)</td>
+              <td>Security Features &amp; Time/State</td>
+              <td>A02:2021 Cryptographic Failures</td>
+            </tr>
+            <tr>
+              <td><strong>Flaw 4</strong><br />SQL Injection</td>
+              <td>Guide: <code>/api/v2/ledger/search?keyword=</code><br />Impl: <code>/api/vulnerable/ledger/search</code> &rarr; <code>/api/ledger/search</code></td>
+              <td>C4 (SQL Injection)</td>
+              <td>Input Validation</td>
+              <td>A03:2021 Injection</td>
+            </tr>
+            <tr>
+              <td><strong>Flaw 5</strong><br />JWT &amp; CORS</td>
+              <td>Guide: API Gateway Router<br />Impl: <code>/api/vulnerable/auth/(login|me)</code> &rarr; <code>/api/auth/*</code></td>
+              <td>C10 (API Security)</td>
+              <td>API Abuse &amp; Encapsulation</td>
+              <td>A07:2021 Auth Failures / A05:2021 Misconfig</td>
+            </tr>
+            <tr>
+              <td><strong>Flaw 6</strong><br />Race Condition</td>
+              <td>Guide: Concurrent transfer requests (20x example)<br />Impl: <code>/api/vulnerable/race-transfer</code> &rarr; <code>/api/transfer</code></td>
+              <td>C1 (Threat ...)**</td>
+              <td>Time and State</td>
+              <td>A04:2021 Insecure Design</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <strong>Architecture &amp; Source Notes:</strong>
+        * <em>Flaw 3 stack alignment:</em> The Case Study 2 guide references <code>AuthService.java</code> / <code>PINGenerator.java</code> (<code>java.util.Random</code>), while this implementation keeps a unified Node.js + PostgreSQL stack using equivalent controls (unsalted MD5 &amp; <code>Math.random()</code> remediated with <code>bcrypt</code> cost 12 &amp; <code>crypto.randomInt</code>).<br />
+        ** <em>Flaw 6 PDF truncation:</em> The source PDF text cuts off at <code>"Topics: C1 (Threat"</code>; concurrency/TOCTOU aligns with Time and State and transactional threat modeling.
+      </div>
+    </section>
+
+    <!-- Section 3: Flaws 1-6 Deep Dive -->
+    <section id="flaws" class="section">
+      <div class="section-head">
+        <h2>3. Vulnerability Analysis &amp; Remediation — Demo Videos (Flaws 1–6)</h2>
+      </div>
+
+      <div class="filter-bar" role="tablist" aria-label="Filter Flaws">
+        <button class="filter-btn active" onclick="filterFlaws('all', this)">All Flaws (6)</button>
+        <button class="filter-btn" onclick="filterFlaws('f1', this)">Flaw 1 · IDOR</button>
+        <button class="filter-btn" onclick="filterFlaws('f2', this)">Flaw 2 · CSRF</button>
+        <button class="filter-btn" onclick="filterFlaws('f3', this)">Flaw 3 · Crypto/PRNG</button>
+        <button class="filter-btn" onclick="filterFlaws('f4', this)">Flaw 4 · SQLi</button>
+        <button class="filter-btn" onclick="filterFlaws('f5', this)">Flaw 5 · JWT/CORS</button>
+        <button class="filter-btn" onclick="filterFlaws('f6', this)">Flaw 6 · Race</button>
+      </div>
+
+      <!-- FLAW 1 -->
+      <article class="flaw-card" data-flaw="f1">
+        <div class="flaw-head">
+          <h3 class="flaw-title">Flaw 1 — Insecure Direct Object Reference (IDOR) / Parameter Tampering</h3>
+          <div class="flaw-tags">
+            <span class="badge b-navy">YANG SIHANG (A207352)</span>
+          </div>
+        </div>
+        <div class="flaw-body">
+          <div class="video-stage">
+            <video controls preload="metadata" playsinline aria-label="Flaw 1 — IDOR / Parameter Tampering Demo">
+              <source src="videos/flaw1.mp4" type="video/mp4" />
+              Your browser does not support HTML5 video playback.
+            </video>
+            <div class="video-missing">
+              <div class="vm-icon">&#9654;</div>
+              <div class="vm-title">Flaw 1 — IDOR / Parameter Tampering Demo</div>
+              <div class="vm-path">videos/flaw1.mp4</div>
+              <div class="vm-hint">Put this MP4 video inside the <code>videos</code> folder next to this HTML file, then refresh the page.</div>
+            </div>
+          </div>
+          <div class="video-meta-bar">
+            <div><strong>Demo Focus:</strong> <code>POST /api/vulnerable/transfer</code> (tampered <code>sender_acc</code>) &rarr; <code>POST /api/transfer</code> (JWT <code>req.user.id</code>)</div>
+            <div><span class="badge b-info">videos/flaw1.mp4</span></div>
+          </div>
+          <details class="analysis-toggle">
+            <summary>View Written Analysis, Flow Diagram &amp; Code Comparison</summary>
+            <div class="analysis-content">
+          <div class="qa-label">1. What flaw and vulnerability?</div>
+          <p>
+            Broken Object-Level Authorization (IDOR / CWE-639). The vulnerable transfer endpoint
+            <code>POST /api/vulnerable/transfer</code> accepts a client-supplied <code>sender_acc</code> wallet ID
+            without checking that the authenticated JWT caller (<code>req.user.id</code>) owns that wallet.
+            The remediated endpoint is <code>POST /api/transfer</code>.
+          </p>
+
+          <div class="qa-label">2. How it happened? (Diagram &amp; Script)</div>
+          <div class="flow-svg-box">
+            <svg viewBox="0 0 860 66" width="100%" height="auto" role="img" aria-label="Flaw 1 IDOR attack flow">
+              <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#b91c1c"/></marker></defs>
+              <rect x="4" y="10" width="188" height="46" rx="6" fill="#fff" stroke="#0f2942" stroke-width="1.5"/>
+              <text x="98" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#0f2942">1. Attacker Authenticates</text>
+              <text x="98" y="46" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#475569">Obtains valid own JWT</text>
+              <line x1="192" y1="33" x2="218" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a1)"/>
+
+              <rect x="222" y="10" width="200" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="322" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#991b1b">2. Tampers sender_acc</text>
+              <text x="322" y="46" text-anchor="middle" font-family="monospace" font-size="10" fill="#7f1d1d">sender_acc: 1 (Victim)</text>
+              <line x1="422" y1="33" x2="448" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a1)"/>
+
+              <rect x="452" y="10" width="194" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="549" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#991b1b">3. Missing AuthZ Check</text>
+              <text x="549" y="46" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#7f1d1d">Ignores req.user.id</text>
+              <line x1="646" y1="33" x2="672" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a1)"/>
+
+              <rect x="676" y="10" width="178" height="46" rx="6" fill="#7f1d1d" stroke="#7f1d1d"/>
+              <text x="765" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#fff">4. Victim Debited</text>
+              <text x="765" y="46" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#fee2e2">Unauthorized transfer</text>
+            </svg>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-box">
+              <div class="code-hdr hdr-vuln">
+                <span>VULNERABLE — PoC Request (Matches actual API)</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>POST /api/vulnerable/transfer
+Authorization: Bearer &lt;attacker_jwt&gt;
+Content-Type: application/json
+
+{
+  "sender_acc": 1,
+  "recipientEmail": "attacker@fincore.com",
+  "amount": 10
+}</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-hdr hdr-sec">
+                <span>SECURE — src/routes/transfer.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>// Sender identity strictly from verified JWT
+const userIds = [req.user.id, Number(recipientResult.rows[0].id)];
+const walletsResult = await client.query(
+  `SELECT id, user_id, balance FROM wallets
+   WHERE user_id = ANY($1::bigint[])
+   ORDER BY id FOR UPDATE`,
+  [userIds]
+);
+const sender = walletsResult.rows.find(
+  w =&gt; Number(w.user_id) === req.user.id
+);</pre>
+            </div>
+          </div>
+
+          <div class="qa-label">3. What are the impacts?</div>
+          <ul class="tight">
+            <li>Unauthorized debiting of victim wallets and direct financial loss.</li>
+            <li>Integrity corruption of wallet balances and transaction ledger records.</li>
+            <li>Account ID enumeration via repeated tampering requests.</li>
+          </ul>
+
+          <div class="qa-label">4. How to mitigate?</div>
+          <ol class="tight">
+            <li>Derive the sender account strictly from the verified server-side JWT (<code>req.user.id</code>), never from request body parameters.</li>
+            <li>Enforce object-level ownership checks on every wallet read and debit operation.</li>
+            <li>Validate recipient existence, self-transfer prevention, positive amount bounds (<code>0–10000</code>), and balance server-side.</li>
+            <li>Wrap debit, credit, and ledger insertion inside a single atomic database transaction.</li>
+          </ol>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      <!-- FLAW 2 -->
+      <article class="flaw-card" data-flaw="f2">
+        <div class="flaw-head">
+          <h3 class="flaw-title">Flaw 2 — Cross-Site Request Forgery (CSRF) on Security Settings</h3>
+          <div class="flaw-tags">
+            <span class="badge b-navy">YANG SIHANG (A207352)</span>
+          </div>
+        </div>
+        <div class="flaw-body">
+          <div class="video-stage">
+            <video controls preload="metadata" playsinline aria-label="Flaw 2 — CSRF on Security Settings Demo">
+              <source src="videos/flaw2.mp4" type="video/mp4" />
+              Your browser does not support HTML5 video playback.
+            </video>
+            <div class="video-missing">
+              <div class="vm-icon">&#9654;</div>
+              <div class="vm-title">Flaw 2 — CSRF on Security Settings Demo</div>
+              <div class="vm-path">videos/flaw2.mp4</div>
+              <div class="vm-hint">Put this MP4 video inside the <code>videos</code> folder next to this HTML file, then refresh the page.</div>
+            </div>
+          </div>
+          <div class="video-meta-bar">
+            <div><strong>Demo Focus:</strong> <code>POST /account/security/update-password</code> (no token) &rarr; <code>.../update-password-secure</code> (<code>X-CSRF-Token</code>)</div>
+            <div><span class="badge b-info">videos/flaw2.mp4</span></div>
+          </div>
+          <details class="analysis-toggle">
+            <summary>View Written Analysis, Flow Diagram &amp; Code Comparison</summary>
+            <div class="analysis-content">
+          <div class="qa-label">1. What flaw and vulnerability?</div>
+          <p>
+            Cross-Site Request Forgery (CSRF / CWE-352). <code>POST /account/security/update-password</code>
+            authenticates solely using the ambient <code>fincore_session</code> cookie without checking a CSRF token
+            or request origin. The remediated endpoint is <code>POST /account/security/update-password-secure</code>.
+          </p>
+
+          <div class="qa-label">2. How it happened? (Diagram &amp; Script)</div>
+          <div class="flow-svg-box">
+            <svg viewBox="0 0 860 66" width="100%" height="auto" role="img" aria-label="Flaw 2 CSRF attack flow">
+              <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#b91c1c"/></marker></defs>
+              <rect x="4" y="10" width="160" height="46" rx="6" fill="#fff" stroke="#0f2942" stroke-width="1.5"/>
+              <text x="84" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#0f2942">1. Victim Logs In</text>
+              <text x="84" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#475569">Gets fincore_session</text>
+              <line x1="164" y1="33" x2="184" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a2)"/>
+
+              <rect x="188" y="10" width="152" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="264" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#991b1b">2. Visits Evil Site</text>
+              <text x="264" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#7f1d1d">Session still active</text>
+              <line x1="340" y1="33" x2="360" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a2)"/>
+
+              <rect x="364" y="10" width="162" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="445" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#991b1b">3. Forged POST Sent</text>
+              <text x="445" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#7f1d1d">Updates password</text>
+              <line x1="526" y1="33" x2="546" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a2)"/>
+
+              <rect x="550" y="10" width="144" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="622" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#991b1b">4. Auto Cookie</text>
+              <text x="622" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#7f1d1d">No CSRF check</text>
+              <line x1="694" y1="33" x2="714" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a2)"/>
+
+              <rect x="718" y="10" width="136" height="46" rx="6" fill="#7f1d1d"/>
+              <text x="786" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#fff">5. Account Taken</text>
+              <text x="786" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#fee2e2">Password changed</text>
+            </svg>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-box">
+              <div class="code-hdr hdr-vuln">
+                <span>VULNERABLE — Forged Request (No CSRF Token)</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>POST /account/security/update-password
+Cookie: fincore_session=&lt;session_cookie&gt;
+Content-Type: application/json
+
+{
+  "newPassword": "AttackerChosenPassword123!"
+}</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-hdr hdr-sec">
+                <span>SECURE — src/routes/security.js (Double-Submit)</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>const csrfCookie = getCookie(req, 'csrf_token');
+const csrfHeader = req.headers['x-csrf-token'];
+
+if (!csrfCookie || !csrfHeader ||
+    csrfCookie.length !== csrfHeader.length ||
+    !crypto.timingSafeEqual(
+      Buffer.from(csrfCookie), Buffer.from(csrfHeader)
+    )) {
+  return res.status(403).json({
+    error: 'CSRF validation failed'
+  });
+}</pre>
+            </div>
+          </div>
+
+          <div class="callout">
+            <strong>Demo Implementation Note:</strong> In <code>src/routes/security.js</code>,
+            <code>POST /account/security/demo-session</code> deliberately sets <code>sameSite: 'none'</code>
+            to demonstrate cross-site cookie submission. Production deployments must enforce
+            <code>SameSite=Strict</code> (or <code>Lax</code>), <code>Secure</code>, and <code>HttpOnly</code>.
+          </div>
+
+          <div class="qa-label">3. What are the impacts?</div>
+          <ul class="tight">
+            <li>Victim password silently overwritten without knowing their current password.</li>
+            <li>Account lockout and full account takeover, enabling unauthorized fund transfers.</li>
+          </ul>
+
+          <div class="qa-label">4. How to mitigate?</div>
+          <ol class="tight">
+            <li>Verify a cryptographically random CSRF token via custom header (<code>X-CSRF-Token</code>) using constant-time comparison (<code>crypto.timingSafeEqual</code>).</li>
+            <li>Configure session cookies with <code>HttpOnly</code>, <code>Secure</code>, and <code>SameSite=Strict</code> in production.</li>
+            <li>Validate <code>Origin</code> / <code>Referer</code> headers and require current-password re-authentication for sensitive actions (recommended defense-in-depth).</li>
+            <li>Never perform state-changing actions via <code>GET</code> requests.</li>
+          </ol>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      <!-- FLAW 3 -->
+      <article class="flaw-card" data-flaw="f3">
+        <div class="flaw-head">
+          <h3 class="flaw-title">Flaw 3 — Insecure Password Storage (MD5) &amp; Predictable PRNG</h3>
+          <div class="flaw-tags">
+            <span class="badge b-navy">GAO JINYU (A214535)</span>
+          </div>
+        </div>
+        <div class="flaw-body">
+          <div class="video-stage">
+            <video controls preload="metadata" playsinline aria-label="Flaw 3 — MD5 Hashing &amp; Predictable PRNG Demo">
+              <source src="videos/flaw3.mp4" type="video/mp4" />
+              Your browser does not support HTML5 video playback.
+            </video>
+            <div class="video-missing">
+              <div class="vm-icon">&#9654;</div>
+              <div class="vm-title">Flaw 3 — MD5 Hashing &amp; Predictable PRNG Demo</div>
+              <div class="vm-path">videos/flaw3.mp4</div>
+              <div class="vm-hint">Put this MP4 video inside the <code>videos</code> folder next to this HTML file, then refresh the page.</div>
+            </div>
+          </div>
+          <div class="video-meta-bar">
+            <div><strong>Demo Focus:</strong> <code>/api/vulnerable/auth/register</code> &amp; <code>pin/generate</code> (MD5 / <code>Math.random</code>) &rarr; <code>bcrypt</code> + <code>crypto.randomInt</code></div>
+            <div><span class="badge b-info">videos/flaw3.mp4</span></div>
+          </div>
+          <details class="analysis-toggle">
+            <summary>View Written Analysis, Flow Diagram &amp; Code Comparison</summary>
+            <div class="analysis-content">
+          <div class="qa-label">1. What flaw and vulnerability?</div>
+          <p>
+            Cryptographic Failures (CWE-328 / CWE-338). Vulnerable endpoints
+            <code>POST /api/vulnerable/auth/register</code> and <code>POST /api/vulnerable/pin/generate</code>
+            store passwords and 6-digit PINs using fast, unsalted MD5 hashes and generate PINs with predictable
+            <code>Math.random()</code>. Remediated endpoints: <code>POST /api/auth/register</code> and
+            <code>POST /api/pin/generate</code>.
+          </p>
+
+          <div class="qa-label">2. How it happened? (Diagram &amp; Script)</div>
+          <div class="flow-svg-box">
+            <svg viewBox="0 0 860 66" width="100%" height="auto" role="img" aria-label="Flaw 3 Weak Hashing and PRNG flow">
+              <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#b91c1c"/></marker></defs>
+              <rect x="4" y="10" width="190" height="46" rx="6" fill="#fff" stroke="#0f2942" stroke-width="1.5"/>
+              <text x="99" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#0f2942">1. Register / Gen PIN</text>
+              <text x="99" y="45" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#475569">Password or 6-digit PIN</text>
+              <line x1="194" y1="33" x2="220" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a3)"/>
+
+              <rect x="224" y="10" width="206" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="327" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#991b1b">2. Weak Crypto + PRNG</text>
+              <text x="327" y="45" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#7f1d1d">Math.random() + MD5()</text>
+              <line x1="430" y1="33" x2="456" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a3)"/>
+
+              <rect x="460" y="10" width="184" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="552" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#991b1b">3. Raw 32-Hex Stored</text>
+              <text x="552" y="45" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#7f1d1d">No salt, identical hashes</text>
+              <line x1="644" y1="33" x2="670" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a3)"/>
+
+              <rect x="674" y="10" width="180" height="46" rx="6" fill="#7f1d1d"/>
+              <text x="764" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#fff">4. Cracked &lt; 1 ms</text>
+              <text x="764" y="45" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#fee2e2">Rainbow table / brute-force</text>
+            </svg>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-box">
+              <div class="code-hdr hdr-vuln">
+                <span>VULNERABLE — src/routes/member2Vulnerable.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>const md5PasswordHash = crypto
+  .createHash('md5').update(password).digest('hex');
+
+const pin = Math.floor(
+  100000 + Math.random() * 900000
+).toString();
+
+const md5PinHash = crypto
+  .createHash('md5').update(pin).digest('hex');</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-hdr hdr-sec">
+                <span>SECURE — src/routes/member2Secure.js &amp; auth.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>// CSPRNG 6-digit PIN + salted bcrypt (cost factor 12)
+const pin = crypto.randomInt(100000, 1000000).toString();
+const pinHash = await bcrypt.hash(pin, 12);
+
+await pool.query(
+  'UPDATE users SET pin_hash = $1 WHERE id = $2',
+  [pinHash, req.user.id]
+);
+// Output hash format: $2b$12$... (60 chars)</pre>
+            </div>
+          </div>
+
+          <div class="qa-label">3. What are the impacts?</div>
+          <ul class="tight">
+            <li>Instant offline cracking of 100% of 6-digit PINs (900,000 keyspace) and common passwords if DB leaks.</li>
+            <li>Predictable PIN generation via non-cryptographic PRNG state (<code>Math.random()</code>).</li>
+            <li>Identical unsalted MD5 digests reveal password/PIN reuse across multiple accounts.</li>
+          </ul>
+
+          <div class="qa-label">4. How to mitigate?</div>
+          <ol class="tight">
+            <li>Replace <code>Math.random()</code> with Node.js CSPRNG <code>crypto.randomInt(100000, 1000000)</code>.</li>
+            <li>Replace unsalted MD5 with adaptive salted hashing via <code>bcrypt</code> (cost factor <code>12</code>).</li>
+            <li>Enforce a minimum password length of 12 characters during registration (<code>src/routes/auth.js</code>).</li>
+            <li>Ensure <code>users.pin_hash TEXT</code> exists in <code>database/schema.sql</code> for fresh deployments.</li>
+          </ol>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      <!-- FLAW 4 -->
+      <article class="flaw-card" data-flaw="f4">
+        <div class="flaw-head">
+          <h3 class="flaw-title">Flaw 4 — Dynamic SQL Injection in Ledger Search</h3>
+          <div class="flaw-tags">
+            <span class="badge b-navy">GAO JINYU (A214535)</span>
+          </div>
+        </div>
+        <div class="flaw-body">
+          <div class="video-stage">
+            <video controls preload="metadata" playsinline aria-label="Flaw 4 — Dynamic SQL Injection Demo">
+              <source src="videos/flaw4.mp4" type="video/mp4" />
+              Your browser does not support HTML5 video playback.
+            </video>
+            <div class="video-missing">
+              <div class="vm-icon">&#9654;</div>
+              <div class="vm-title">Flaw 4 — Dynamic SQL Injection Demo</div>
+              <div class="vm-path">videos/flaw4.mp4</div>
+              <div class="vm-hint">Put this MP4 video inside the <code>videos</code> folder next to this HTML file, then refresh the page.</div>
+            </div>
+          </div>
+          <div class="video-meta-bar">
+            <div><strong>Demo Focus:</strong> <code>GET /api/vulnerable/ledger/search</code> (raw SQL) &rarr; <code>GET /api/ledger/search</code> (<code>$1, $2</code> parameterized)</div>
+            <div><span class="badge b-info">videos/flaw4.mp4</span></div>
+          </div>
+          <details class="analysis-toggle">
+            <summary>View Written Analysis, Flow Diagram &amp; Code Comparison</summary>
+            <div class="analysis-content">
+          <div class="qa-label">1. What flaw and vulnerability?</div>
+          <p>
+            SQL Injection (CWE-89). The unauthenticated endpoint <code>GET /api/vulnerable/ledger/search?keyword=</code>
+            concatenates raw user input directly into SQL template strings and returns verbose SQL error messages.
+            Remediated endpoint: <code>GET /api/ledger/search?keyword=</code> (authenticated + parameterized).
+          </p>
+
+          <div class="qa-label">2. How it happened? (Diagram &amp; Script)</div>
+          <div class="flow-svg-box">
+            <svg viewBox="0 0 860 66" width="100%" height="auto" role="img" aria-label="Flaw 4 SQL Injection flow">
+              <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#b91c1c"/></marker></defs>
+              <rect x="4" y="10" width="210" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="109" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#991b1b">1. Crafted Query Param</text>
+              <text x="109" y="45" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#7f1d1d">' OR '1'='1 / UNION SELECT</text>
+              <line x1="214" y1="33" x2="238" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a4)"/>
+
+              <rect x="242" y="10" width="206" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="345" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#991b1b">2. Raw Interpolation</text>
+              <text x="345" y="45" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#7f1d1d">LIKE '%${keyword}%'</text>
+              <line x1="448" y1="33" x2="472" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a4)"/>
+
+              <rect x="476" y="10" width="186" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="569" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#991b1b">3. Parser Alters Logic</text>
+              <text x="569" y="45" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#7f1d1d">Executes injected SQL</text>
+              <line x1="662" y1="33" x2="686" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a4)"/>
+
+              <rect x="690" y="10" width="164" height="46" rx="6" fill="#7f1d1d"/>
+              <text x="772" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#fff">4. Data Exfiltrated</text>
+              <text x="772" y="45" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#fee2e2">Emails &amp; password_hash</text>
+            </svg>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-box">
+              <div class="code-hdr hdr-vuln">
+                <span>VULNERABLE — src/routes/member2Vulnerable.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>WHERE su.email LIKE '%${keyword}%'
+   OR ru.email LIKE '%${keyword}%'
+   OR t.status LIKE '%${keyword}%'
+
+# PoC 1 (Tautology):
+?keyword=' OR '1'='1
+
+# PoC 2 (UNION Cross-Table Dump):
+?keyword=none%' UNION SELECT id, 0, 'MYR',
+  password_hash, created_at, email, name
+  FROM users WHERE '1%' LIKE '</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-hdr hdr-sec">
+                <span>SECURE — src/routes/member2Secure.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>WHERE (sw.user_id = $1 OR rw.user_id = $1)
+  AND (su.email ILIKE $2 OR ru.email ILIKE $2
+       OR t.status ILIKE $2
+       OR CAST(t.amount AS TEXT) ILIKE $2)
+ORDER BY t.created_at DESC
+LIMIT 100
+// Bound values: [req.user.id, `%${keyword}%`]</pre>
+            </div>
+          </div>
+
+          <div class="qa-label">3. What are the impacts?</div>
+          <ul class="tight">
+            <li>Unauthenticated exfiltration of all customer transaction records, emails, and <code>password_hash</code> values.</li>
+            <li>Chained attack risk: MD5 hashes dumped via Flaw 4 can be cracked instantly via Flaw 3.</li>
+            <li>Verbose SQL syntax error messages reveal internal PostgreSQL schema details.</li>
+          </ul>
+
+          <div class="qa-label">4. How to mitigate?</div>
+          <ol class="tight">
+            <li>Use parameterized queries (prepared statements) with PostgreSQL placeholders (<code>$1, $2</code>).</li>
+            <li>Enforce <code>requireAuth</code> middleware and row-level ownership (<code>sw.user_id = $1 OR rw.user_id = $1</code>).</li>
+            <li>Cap returned rows with <code>LIMIT 100</code> and return generic <code>500 Internal server error</code> messages via centralized error handling.</li>
+          </ol>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      <!-- FLAW 5 -->
+      <article class="flaw-card" data-flaw="f5">
+        <div class="flaw-head">
+          <h3 class="flaw-title">Flaw 5 — Broken JWT Verification (<code>alg: none</code>) &amp; Permissive CORS</h3>
+          <div class="flaw-tags">
+            <span class="badge b-navy">TAN KEHAN (A207400)</span>
+          </div>
+        </div>
+        <div class="flaw-body">
+          <div class="video-stage">
+            <video controls preload="metadata" playsinline aria-label="Flaw 5 — JWT alg:none &amp; Permissive CORS Demo">
+              <source src="videos/flaw5.mp4" type="video/mp4" />
+              Your browser does not support HTML5 video playback.
+            </video>
+            <div class="video-missing">
+              <div class="vm-icon">&#9654;</div>
+              <div class="vm-title">Flaw 5 — JWT alg:none &amp; Permissive CORS Demo</div>
+              <div class="vm-path">videos/flaw5.mp4</div>
+              <div class="vm-hint">Put this MP4 video inside the <code>videos</code> folder next to this HTML file, then refresh the page.</div>
+            </div>
+          </div>
+          <div class="video-meta-bar">
+            <div><strong>Demo Focus:</strong> <code>GET /api/vulnerable/auth/me</code> (<code>alg: none</code> / <code>origin: true</code>) &rarr; <code>GET /api/auth/me</code> (<code>HS256</code> pinned)</div>
+            <div><span class="badge b-info">videos/flaw5.mp4</span></div>
+          </div>
+          <details class="analysis-toggle">
+            <summary>View Written Analysis, Flow Diagram &amp; Code Comparison</summary>
+            <div class="analysis-content">
+          <div class="qa-label">1. What flaw and vulnerability?</div>
+          <p>
+            Improper Signature Verification (CWE-347) and Permissive Cross-Origin Resource Sharing (CWE-942).
+            <code>GET /api/vulnerable/auth/me</code> uses <code>requireVulnerableAuth</code>, which trusts the
+            untrusted JWT header's <code>alg</code> field and skips signature checks when <code>alg: "none"</code>.
+            Meanwhile, <code>permissiveCors</code> reflects any <code>Origin</code> with <code>credentials: true</code>.
+          </p>
+
+          <div class="qa-label">2. How it happened? (Diagrams &amp; Script)</div>
+          <div class="flow-svg-box">
+            <svg viewBox="0 0 860 116" width="100%" height="auto" role="img" aria-label="Flaw 5 JWT alg none and permissive CORS attack flows">
+              <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#b91c1c"/></marker></defs>
+              <!-- Row 1 JWT -->
+              <rect x="4" y="6" width="194" height="44" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="101" y="25" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#991b1b">JWT: Craft alg:"none"</text>
+              <text x="101" y="40" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#7f1d1d">{"sub":"1","email":"..."}</text>
+              <line x1="198" y1="28" x2="224" y2="28" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a5)"/>
+
+              <rect x="228" y="6" width="198" height="44" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="327" y="25" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#991b1b">Strip Signature</text>
+              <text x="327" y="40" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#7f1d1d">header.payload.</text>
+              <line x1="426" y1="28" x2="452" y2="28" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a5)"/>
+
+              <rect x="456" y="6" width="204" height="44" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="558" y="25" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#991b1b">Server Trusts header.alg</text>
+              <text x="558" y="40" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#7f1d1d">Skips HMAC verification</text>
+              <line x1="660" y1="28" x2="686" y2="28" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a5)"/>
+
+              <rect x="690" y="6" width="164" height="44" rx="6" fill="#7f1d1d"/>
+              <text x="772" y="25" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#fff">User Impersonated</text>
+              <text x="772" y="40" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#fee2e2">Reads victim wallet</text>
+
+              <!-- Row 2 CORS -->
+              <rect x="4" y="66" width="194" height="44" rx="6" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+              <text x="101" y="85" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#92400e">CORS: Evil Site Request</text>
+              <text x="101" y="100" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#78350f">Origin: https://evil.test</text>
+              <line x1="198" y1="88" x2="224" y2="88" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a5)"/>
+
+              <rect x="228" y="66" width="198" height="44" rx="6" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+              <text x="327" y="85" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#92400e">Reflects Any Origin</text>
+              <text x="327" y="100" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#78350f">origin: true</text>
+              <line x1="426" y1="88" x2="452" y2="88" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a5)"/>
+
+              <rect x="456" y="66" width="204" height="44" rx="6" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+              <text x="558" y="85" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#92400e">Allows Credentials</text>
+              <text x="558" y="100" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#78350f">credentials: true</text>
+              <line x1="660" y1="88" x2="686" y2="88" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a5)"/>
+
+              <rect x="690" y="66" width="164" height="44" rx="6" fill="#9a3412"/>
+              <text x="772" y="85" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#fff">Data Leaked to Origin</text>
+              <text x="772" y="100" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#ffedd5">Cross-origin read</text>
+            </svg>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-box">
+              <div class="code-hdr hdr-vuln">
+                <span>VULNERABLE — vulnerableAuth.js &amp; server.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>// vulnerableAuth.js — trusts token header!
+if (String(header.alg || '').toLowerCase() === 'none') {
+  // No signature verification at all.
+}
+
+// server.js — reflects arbitrary Origin
+const permissiveCors = cors({
+  origin: true,
+  credentials: true,
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+});</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-hdr hdr-sec">
+                <span>SECURE — middleware/auth.js &amp; server.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>// Pin HS256; reject alg:none &amp; tampered tokens
+const payload = jwt.verify(token, process.env.JWT_SECRET, {
+  algorithms: ['HS256']
+});
+
+// Explicit frontend origin allowlist
+const strictCors = cors({
+  origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token']
+});</pre>
+            </div>
+          </div>
+
+          <div class="qa-label">3. What are the impacts?</div>
+          <ul class="tight">
+            <li>Forging unsigned JWTs allows full impersonation of any account ID without knowing <code>JWT_SECRET</code>.</li>
+            <li>Permissive CORS allows untrusted external websites to read sensitive API responses using active user credentials.</li>
+          </ul>
+
+          <div class="qa-label">4. How to mitigate?</div>
+          <ol class="tight">
+            <li>Always call <code>jwt.verify()</code> with an explicit algorithm allowlist (<code>algorithms: ['HS256']</code>) and short expiry (<code>1h</code>).</li>
+            <li>Store <code>JWT_SECRET</code> (32+ chars minimum, enforced at startup) in environment variables, never in source code.</li>
+            <li>Replace <code>origin: true</code> with an explicit allowlist via <code>FRONTEND_ORIGIN</code>; disable <code>credentials</code> unless required.</li>
+          </ol>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      <!-- FLAW 6 -->
+      <article class="flaw-card" data-flaw="f6">
+        <div class="flaw-head">
+          <h3 class="flaw-title">Flaw 6 — Race Condition (TOCTOU) in Concurrent Money Transfers</h3>
+          <div class="flaw-tags">
+            <span class="badge b-navy">TAN KEHAN (A207400)</span>
+          </div>
+        </div>
+        <div class="flaw-body">
+          <div class="video-stage">
+            <video controls preload="metadata" playsinline aria-label="Flaw 6 — Race Condition (TOCTOU) Transfer Demo">
+              <source src="videos/flaw6.mp4" type="video/mp4" />
+              Your browser does not support HTML5 video playback.
+            </video>
+            <div class="video-missing">
+              <div class="vm-icon">&#9654;</div>
+              <div class="vm-title">Flaw 6 — Race Condition (TOCTOU) Transfer Demo</div>
+              <div class="vm-path">videos/flaw6.mp4</div>
+              <div class="vm-hint">Put this MP4 video inside the <code>videos</code> folder next to this HTML file, then refresh the page.</div>
+            </div>
+          </div>
+          <div class="video-meta-bar">
+            <div><strong>Demo Focus:</strong> <code>POST /api/vulnerable/race-transfer</code> (double-spend) &rarr; <code>POST /api/transfer</code> (<code>ORDER BY id FOR UPDATE</code>)</div>
+            <div><span class="badge b-info">videos/flaw6.mp4</span></div>
+          </div>
+          <details class="analysis-toggle">
+            <summary>View Written Analysis, Flow Diagram &amp; Code Comparison</summary>
+            <div class="analysis-content">
+          <div class="qa-label">1. What flaw and vulnerability?</div>
+          <p>
+            Time-of-Check to Time-of-Use (TOCTOU) / Race Condition (CWE-362). In
+            <code>POST /api/vulnerable/race-transfer</code>, concurrent requests read the same initial wallet balance
+            before any deduction commits (no DB transaction, no row lock, artificial <code>3000ms</code> delay window).
+            Furthermore, the sender update writes a stale absolute balance while the recipient update increments
+            relative balance — causing double-spending and ledger mismatch. Remediated endpoint: <code>POST /api/transfer</code>.
+          </p>
+
+          <div class="qa-label">2. How it happened? (Diagram, Visual Result &amp; Script)</div>
+          <div class="flow-svg-box">
+            <svg viewBox="0 0 860 66" width="100%" height="auto" role="img" aria-label="Flaw 6 Race Condition flow">
+              <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#b91c1c"/></marker></defs>
+              <rect x="4" y="10" width="196" height="46" rx="6" fill="#fff" stroke="#0f2942" stroke-width="1.5"/>
+              <text x="102" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#0f2942">1. Burst Sent (5x / 20x)</text>
+              <text x="102" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#475569">RM 5,000 each simultaneously</text>
+              <line x1="200" y1="33" x2="224" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a6)"/>
+
+              <rect x="228" y="10" width="196" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="326" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#991b1b">2. Same Balance Read</text>
+              <text x="326" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#7f1d1d">No SELECT ... FOR UPDATE</text>
+              <line x1="424" y1="33" x2="448" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a6)"/>
+
+              <rect x="452" y="10" width="192" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+              <text x="548" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#991b1b">3. All Pass Check</text>
+              <text x="548" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#7f1d1d">Stale balance window</text>
+              <line x1="644" y1="33" x2="668" y2="33" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a6)"/>
+
+              <rect x="672" y="10" width="182" height="46" rx="6" fill="#7f1d1d"/>
+              <text x="763" y="30" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#fff">4. Double-Spend!</text>
+              <text x="763" y="45" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#fee2e2">RM 25,000 paid out</text>
+            </svg>
+          </div>
+
+          <div class="bar-card">
+            <div class="bar-stats">
+              <div class="bar-stat">
+                <div class="val" style="color: var(--navy);">RM 5,000</div>
+                <div class="lbl">Initial Wallet Balance</div>
+              </div>
+              <div class="bar-stat">
+                <div class="val" style="color: var(--vuln);">RM 25,000</div>
+                <div class="lbl">Vulnerable 5-Thread Payout (Observed)</div>
+              </div>
+              <div class="bar-stat">
+                <div class="val" style="color: var(--sec);">1 OK / 4 Rejected</div>
+                <div class="lbl">Row-Locked 5-Thread Result</div>
+              </div>
+            </div>
+            <div class="bar-row">
+              <strong>Unlocked Concurrency</strong>
+              <div class="bar-track"><div class="bar-fill vuln"></div></div>
+              <span style="color: var(--vuln); font-weight: 700;">500% Overdraft</span>
+            </div>
+            <div class="bar-row" style="margin-bottom: 0;">
+              <strong><code>FOR UPDATE</code> Row Lock</strong>
+              <div class="bar-track"><div class="bar-fill sec"></div></div>
+              <span style="color: var(--sec); font-weight: 700;">100% Accurate</span>
+            </div>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-box">
+              <div class="code-hdr hdr-vuln">
+                <span>VULNERABLE — src/routes/member3Vulnerable.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>// No transaction, no FOR UPDATE lock!
+const senderResult = await client.query(
+  'SELECT id, balance FROM wallets WHERE user_id = $1',
+  [req.user.id]
+);
+if (Number(sender.balance) &lt; amount) { ... }
+await sleep(delayMs); // Race window (&gt;= 3000ms)
+const newSenderBalance = (Number(sender.balance) - amount).toFixed(2);
+await client.query(
+  'UPDATE wallets SET balance = $1 WHERE id = $2',
+  [newSenderBalance, sender.id]
+);</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-hdr hdr-sec">
+                <span>SECURE — src/routes/transfer.js</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre>await client.query('BEGIN');
+const walletsResult = await client.query(
+  `SELECT id, user_id, balance FROM wallets
+   WHERE user_id = ANY($1::bigint[])
+   ORDER BY id FOR UPDATE`,
+  [userIds]
+);
+if (Number(sender.balance) &lt; amount) {
+  await client.query('ROLLBACK');
+  return res.status(400).json({ error: 'Insufficient balance' });
+}
+// Atomic relative debit, credit, INSERT, COMMIT</pre>
+            </div>
+          </div>
+
+          <div class="qa-label">3. What are the impacts?</div>
+          <ul class="tight">
+            <li>Double-spending: observed 5 &times; RM 5,000 = RM 25,000 credited from a single RM 5,000 balance (guide scenario scales to 20 concurrent requests).</li>
+            <li>Corrupted sender/recipient balances, reconciliation failure, and direct monetary loss.</li>
+          </ul>
+
+          <div class="qa-label">4. How to mitigate?</div>
+          <ol class="tight">
+            <li>Wrap balance check, debit, credit, and ledger insertion inside a single atomic transaction (<code>BEGIN / COMMIT / ROLLBACK</code>).</li>
+            <li>Acquire pessimistic row locks in deterministic order using <code>ORDER BY id FOR UPDATE</code> to prevent both race conditions and deadlocks.</li>
+            <li>Enforce database constraint <code>CONSTRAINT wallets_nonnegative_balance CHECK (balance &gt;= 0)</code> as defense-in-depth.</li>
+          </ol>
+            </div>
+          </details>
+        </div>
+      </article>
+    </section>
+
+    <!-- Section 4: Team Contribution -->
+    <section id="team" class="section">
+      <div class="section-head">
+        <h2>4. Group Contribution</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Matric Number</th>
+              <th>Member Name</th>
+              <th>Assigned Flaws &amp; Core Deliverables</th>
+              <th>Shared Responsibilities</th>
+              <th>Contribution</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>A207352</code></td>
+              <td><strong>YANG SIHANG</strong></td>
+              <td>Flaw 1 (IDOR / Parameter Tampering) &amp; Flaw 2 (CSRF on Security Settings)</td>
+              <td>DFD, Trust Boundaries &amp; STRIDE Threat Modeling</td>
+              <td><strong>33.3%</strong></td>
+            </tr>
+            <tr>
+              <td><code>A214535</code></td>
+              <td><strong>GAO JINYU</strong></td>
+              <td>Flaw 3 (MD5 &amp; Predictable PRNG) &amp; Flaw 4 (Dynamic SQL Injection)</td>
+              <td>Database Schema &amp; OWASP / 7 Kingdoms Mapping</td>
+              <td><strong>33.3%</strong></td>
+            </tr>
+            <tr>
+              <td><code>A207400</code></td>
+              <td><strong>TAN KEHAN</strong></td>
+              <td>Flaw 5 (JWT <code>alg: none</code> &amp; Permissive CORS) &amp; Flaw 6 (Race Condition)</td>
+              <td>Security Middleware &amp; Concurrency Testing</td>
+              <td><strong>33.3%</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    TTTN 3133 Secure Programming · Threedom ·
+    FinCore P2P Payment Gateway &amp; Banking API (Case Study 2)
+  </footer>
+
+  <script>
+    function copyCode(btn) {
+      const pre = btn.closest('.code-box').querySelector('pre');
+      const text = pre.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => flashBtn(btn));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        flashBtn(btn);
+      }
+    }
+
+    function flashBtn(btn) {
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    }
+
+    function filterFlaws(target, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.flaw-card').forEach(card => {
+        if (target === 'all' || card.dataset.flaw === target) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    }
+
+    function initDemoVideos() {
+      document.querySelectorAll('.video-stage video').forEach(video => {
+        const stage = video.closest('.video-stage');
+        const source = video.querySelector('source');
+        const markMissing = () => stage.classList.add('is-missing');
+        const markReady = () => stage.classList.remove('is-missing');
+
+        video.addEventListener('loadedmetadata', markReady);
+        video.addEventListener('canplay', markReady);
+        video.addEventListener('error', markMissing);
+        if (source) source.addEventListener('error', markMissing);
+
+        if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+          markMissing();
+        }
+      });
+    }
+
+    initDemoVideos();
+  </script>
+</body>
+</html>
